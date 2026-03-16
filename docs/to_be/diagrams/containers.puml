@@ -1,0 +1,40 @@
+@startuml
+title Диаграмма контейнеров CinemaAbyss
+
+!include https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Container.puml
+
+AddContainerTag("meanTag", $borderColor="orange", $borderThickness="3")
+
+Person(User, "User", "Пользователь CinemaAbyss")
+
+Container_Boundary(CinemaAbyss, "CinemaAbyss") {
+  Container(CinemaAbyssMultiapp, "Cinema Abyss Multiapp", "<any>", "Просмотр фильмов/подписка")
+  Container(GatewayAPI, "Gateway API", "Nginx", "Маршрутизирует внешние запросы", $tags="meanTag")
+  Container(UserService, "User Service", "GoLang", "Управляет пользователями")
+  ContainerDb(UserDatabase, "User DB", "PostgreSQL", "Хранит пользователей")
+  Container(MovieService, "Movie Service", "GoLang", "Управляет метаданными фильмов")
+  ContainerDb(MovieDatabase, "Movie DB", "PostgreSQL", "Хранит метаданные фильмов")
+  Container(SubscriptionService, "Subscription Service", "GoLang", "Управляет подписками пользователей")
+  ContainerDb(SubscriptionDatabase, "Subscription DB", "PostgreSQL", "Хранит подписки пользователей")
+  Container(PaymentService, "Payment Service", "GoLang", "Управляет платежами")
+  ContainerDb(PaymentDatabase, "Payment DB", "PostgreSQL", "Хранит состояние платежей")
+
+  Rel_D(CinemaAbyssMultiapp, GatewayAPI, "HTTPs", "Запросы пользователя")
+  Rel_D(GatewayAPI, UserService, "gRPC", "Регистрация пользователя")
+  Rel_D(GatewayAPI, MovieService, "gRPC", "Запрос метаданных фильма")
+  Rel_D(GatewayAPI, SubscriptionService, "gRPC", "Подписка на сервисы")
+  Rel_D(GatewayAPI, PaymentService, "gRPC", "Подтверждение платежа")
+
+  Rel_D(UserService, UserDatabase, "TCP/SQL", "Запись/чтенние данных о пользователе")
+  Rel_D(MovieService, MovieDatabase, "TCP/SQL", "Запись/чтенние данных о фильме")
+  Rel_D(SubscriptionService, SubscriptionDatabase, "TCP/SQL", "Запись/чтенние данных о подписках")
+  Rel_D(PaymentService, PaymentDatabase, "TCP/SQL", "Запись/чтенние данных о состоянии платежей")
+}
+
+Rel_D(User, CinemaAbyssMultiapp, "Управление подписками, просмотр фильмов")
+
+Container_Ext(OnlineCinemas, "Online-Cinemas", "<any>", "Внешние онлайн-кинотеары")
+Container_Ext(RecommendationSystem, "Recommendation system", "<any>", "Реомендательная система")
+
+
+@enduml
