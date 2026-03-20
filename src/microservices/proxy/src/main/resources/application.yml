@@ -1,0 +1,15 @@
+
+server:
+  port: ${PORT:8000}
+  forward-headers-strategy: native
+
+app:
+  proxy:
+    gradual-migration: ${GRADUAL_MIGRATION:true}
+    default-upstream: ${MONOLITH_URL:http://monolith:8080}
+    routes:
+      - pattern: /api/movies/**
+        weight-percent: ${MOVIES_MIGRATION_PERCENT:50}
+        upstream: ${MOVIES_SERVICE_URL:http://movies-service:8081}
+      - pattern: /api/events/**
+        upstream: ${EVENTS_SERVICE_URL:http://events-service:8082}

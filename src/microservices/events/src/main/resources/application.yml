@@ -1,0 +1,25 @@
+server:
+  port: ${PORT:8082}
+
+management:
+  endpoints:
+    web:
+      base-path: /api/events
+
+spring:
+  kafka:
+    admin:
+      properties:
+        request.timeout.ms: 1000
+        connections.max.idle.ms: 3000
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+    consumer:
+      group-id: cinemaabyss-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.LongSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
