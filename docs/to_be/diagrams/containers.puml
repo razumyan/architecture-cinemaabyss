@@ -3,13 +3,14 @@ title Диаграмма контейнеров CinemaAbyss
 
 !include https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Container.puml
 
-AddContainerTag("meanTag", $borderColor="orange", $borderThickness="3")
+AddContainerTag("gwTag", $borderColor="green", $borderThickness="3")
+AddContainerTag("eventTag", $borderColor="orange", $borderThickness="3")
 
 Person(User, "User", "Пользователь CinemaAbyss")
 
 Container_Boundary(CinemaAbyss, "CinemaAbyss") {
   Container(CinemaAbyssMultiapp, "Cinema Abyss Multiapp", "<any>", "Просмотр фильмов/подписка")
-  Container(GatewayAPI, "Gateway API", "Nginx", "Маршрутизирует внешние запросы", $tags="meanTag")
+  Container(GatewayAPI, "Gateway API", "Nginx", "Маршрутизирует внешние запросы", $tags="gwTag")
   Container(UserService, "User Service", "GoLang", "Управляет пользователями")
   ContainerDb(UserDatabase, "User DB", "PostgreSQL", "Хранит пользователей")
   Container(MovieService, "Movie Service", "GoLang", "Управляет метаданными фильмов")
@@ -18,17 +19,24 @@ Container_Boundary(CinemaAbyss, "CinemaAbyss") {
   ContainerDb(SubscriptionDatabase, "Subscription DB", "PostgreSQL", "Хранит подписки пользователей")
   Container(PaymentService, "Payment Service", "GoLang", "Управляет платежами")
   ContainerDb(PaymentDatabase, "Payment DB", "PostgreSQL", "Хранит состояние платежей")
+  Container(EventSystem, "Event Service", "Kafka", "Управление бизнесс-событиями системы", $tags = "eventTag")
 
   Rel_D(CinemaAbyssMultiapp, GatewayAPI, "HTTPs", "Запросы пользователя")
-  Rel_D(GatewayAPI, UserService, "gRPC", "Регистрация пользователя")
-  Rel_D(GatewayAPI, MovieService, "gRPC", "Запрос метаданных фильма")
-  Rel_D(GatewayAPI, SubscriptionService, "gRPC", "Подписка на сервисы")
-  Rel_D(GatewayAPI, PaymentService, "gRPC", "Подтверждение платежа")
+  Rel_U(GatewayAPI, CinemaAbyssMultiapp, "WebSocket", "Рекомендации")
+  Rel_D(GatewayAPI, UserService, "HTTP", "Регистрация пользователя")
+  Rel_D(GatewayAPI, MovieService, "HTTP", "Запрос метаданных фильма")
+  Rel_D(GatewayAPI, SubscriptionService, "HTTP", "Подписка на сервисы")
+  Rel_D(GatewayAPI, PaymentService, "HTTP", "Подтверждение платежа")
+  BiRel_L(GatewayAPI, EventSystem, "MQ", "Рекомендации")
 
   Rel_D(UserService, UserDatabase, "TCP/SQL", "Запись/чтенние данных о пользователе")
   Rel_D(MovieService, MovieDatabase, "TCP/SQL", "Запись/чтенние данных о фильме")
   Rel_D(SubscriptionService, SubscriptionDatabase, "TCP/SQL", "Запись/чтенние данных о подписках")
   Rel_D(PaymentService, PaymentDatabase, "TCP/SQL", "Запись/чтенние данных о состоянии платежей")
+  BiRel_U(UserService, EventSystem, "MQ", "События пользователей")
+  BiRel_U(MovieService, EventSystem, "MQ", "События фильмов")
+  BiRel_U(PaymentService, EventSystem, "MQ", "События платежей")
+  BiRel_U(SubscriptionService, EventSystem, "MQ", "События подписок")
 }
 
 Rel_D(User, CinemaAbyssMultiapp, "Управление подписками, просмотр фильмов")
@@ -36,5 +44,11 @@ Rel_D(User, CinemaAbyssMultiapp, "Управление подписками, п�
 Container_Ext(OnlineCinemas, "Online-Cinemas", "<any>", "Внешние онлайн-кинотеары")
 Container_Ext(RecommendationSystem, "Recommendation system", "<any>", "Реомендательная система")
 
+Lay_D(OnlineCinemas, RecommendationSystem)
 
+Rel_L(EventSystem, RecommendationSystem, "MQ", "Обезличенные обытия пользователя")
+Rel_R(RecommendationSystem, EventSystem, "MQ", "Рекомендации")
+Rel_L(EventSystem, OnlineCinemas, "<Custom API PLugin>", "Управление доступом к контенту пользователя")
+
+Rel_L(CinemaAbyssMultiapp, OnlineCinemas, "HTTPs", "Доступ к медиа контенту")
 @enduml
